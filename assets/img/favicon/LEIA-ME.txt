@@ -1,0 +1,10 @@
+Coloca aqui a imagem do favicon com o nome:
+
+    favicon.png
+
+O caminho já está no código:
+  - Loja:    includes/header.php        -> assets/img/favicon/favicon.png
+  - Gestor:  admin/includes/header.php  -> ../assets/img/favicon/favicon.png
+
+Recomendado: imagem quadrada (32x32, 64x64 ou 512x512 px), formato PNG.
+Se o favicon não mudar logo, faz Ctrl+F5 no browser (o browser guarda o antigo em cache).
