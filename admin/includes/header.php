@@ -1,13 +1,21 @@
 <?php
 $titulo = $titulo ?? 'Gestor';
 $pagina = $pagina ?? '';
+// Contadores para os avisos no menu
+$porLer     = (int)$pdo->query("SELECT COUNT(*) FROM mensagens WHERE lida = 0")->fetchColumn();
+$pendentesM = (int)$pdo->query("SELECT COUNT(*) FROM encomendas WHERE estado = 'Pendente'")->fetchColumn();
+
+// chave => [ficheiro, nome, aviso]
 $menuAdmin = [
-    'painel'     => ['index.php', 'Painel'],
-    'produtos'   => ['produtos.php', 'Produtos'],
-    'categorias' => ['categorias.php', 'Categorias'],
-    'encomendas' => ['encomendas.php', 'Encomendas'],
-    'clientes'   => ['clientes.php', 'Clientes'],
-    'admins'     => ['administradores.php', 'Administradores'],
+    'painel'      => ['index.php', 'Painel', 0],
+    'produtos'    => ['produtos.php', 'Produtos', 0],
+    'categorias'  => ['categorias.php', 'Categorias', 0],
+    'cupoes'      => ['cupoes.php', 'Cupões', 0],
+    'encomendas'  => ['encomendas.php', 'Encomendas', $pendentesM],
+    'utilizadores'=> ['utilizadores.php', 'Utilizadores', 0],
+    'mensagens'   => ['mensagens.php', 'Mensagens', $porLer],
+    'blog'        => ['artigos.php', 'Blog', 0],
+    'admins'      => ['administradores.php', 'Administradores', 0],
 ];
 ?>
 <!DOCTYPE html>
@@ -30,8 +38,10 @@ $menuAdmin = [
     <aside class="lateral" id="lateral">
         <a href="index.php" class="logo">Âmbar<span>gestor</span></a>
         <nav>
-            <?php foreach ($menuAdmin as $chave => [$url, $nome]): ?>
-                <a href="<?= $url ?>" class="<?= $pagina === $chave ? 'ativo' : '' ?>"><?= $nome ?></a>
+            <?php foreach ($menuAdmin as $chave => [$url, $nome, $aviso]): ?>
+                <a href="<?= $url ?>" class="<?= $pagina === $chave ? 'ativo' : '' ?>">
+                    <?= $nome ?><?php if ($aviso): ?><span class="menu-aviso"><?= $aviso ?></span><?php endif; ?>
+                </a>
             <?php endforeach; ?>
         </nav>
         <div class="lateral-fundo">

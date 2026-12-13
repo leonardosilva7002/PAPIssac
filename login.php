@@ -5,8 +5,8 @@ if ($cliente) {
     redirecionar('conta.php');
 }
 
-// Para onde voltar depois do login (só páginas permitidas)
-$voltar = ($_GET['voltar'] ?? '') === 'checkout.php' ? 'checkout.php' : 'conta.php';
+// Para onde voltar depois do login (só páginas internas da loja)
+$voltar = url_segura($_GET['voltar'] ?? null, 'conta.php');
 $erro = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -49,6 +49,7 @@ require 'includes/header.php';
             <label>Password
                 <input type="password" name="password" required>
             </label>
+            <a href="recuperar_password.php" class="link-pequeno">Esqueci-me da password</a>
             <button class="btn btn-bloco">Entrar</button>
         </form>
         <p class="troca">Ainda não tens conta? <a href="registo.php">Criar conta</a></p>

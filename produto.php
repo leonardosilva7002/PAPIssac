@@ -11,13 +11,10 @@ $stmt->execute([$id]);
 $produto = $stmt->fetch();
 
 if (!$produto) {
-    http_response_code(404);
-    $titulo = 'Produto não encontrado';
-    require 'includes/header.php';
-    echo '<div class="contentor vazio secao"><h3>Este perfume não existe ou foi removido.</h3><a href="loja.php" class="btn">Voltar à loja</a></div>';
-    require 'includes/footer.php';
+    require '404.php';
     exit;
 }
+$eFavorito = in_array((int)$produto['id'], $favoritos_ids, true);
 
 // Galeria: imagem principal + imagens extra
 $stmt = $pdo->prepare("SELECT imagem FROM produto_imagens WHERE produto_id = ? ORDER BY id");
@@ -69,7 +66,18 @@ require 'includes/header.php';
                 <?php if ($produto['categoria']): ?><span class="tag"><?= e($produto['categoria']) ?></span><?php endif; ?>
             </div>
 
-            <p class="preco-grande"><?= preco($produto['preco']) ?></p>
+            <div class="preco-linha">
+                <p class="preco-grande"><?= preco($produto['preco']) ?></p>
+                <form action="favorito.php" method="post">
+                    <?= csrf_campo() ?>
+                    <input type="hidden" name="id" value="<?= (int)$produto['id'] ?>">
+                    <input type="hidden" name="voltar" value="produto.php?id=<?= (int)$produto['id'] ?>">
+                    <button class="btn-favorito <?= $eFavorito ? 'ativo' : '' ?>">
+                        <svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>
+                        <?= $eFavorito ? 'Nos favoritos' : 'Adicionar aos favoritos' ?>
+                    </button>
+                </form>
+            </div>
 
             <?php if ($produto['notas']): ?>
                 <div class="notas">

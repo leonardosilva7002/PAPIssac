@@ -39,12 +39,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         flash('sucesso', 'Produto removido do carrinho.');
     } elseif ($acao === 'esvaziar') {
         $_SESSION['carrinho'] = [];
+    } elseif ($acao === 'cupao') {
+        // Aplicar cupão de desconto
+        $codigo = strtoupper(trim($_POST['codigo'] ?? ''));
+        [$c, $erro] = validar_cupao($pdo, $codigo, (float)carrinho_detalhes($pdo)['total']);
+        if ($c) {
+            $_SESSION['cupao'] = $c['codigo'];
+            flash('sucesso', 'Cupão ' . $c['codigo'] . ' aplicado: ' . $c['descricao'] . '.');
+        } else {
+            flash('erro', $erro);
+        }
+    } elseif ($acao === 'remover_cupao') {
+        unset($_SESSION['cupao']);
+        flash('sucesso', 'Cupão removido.');
     }
     redirecionar('carrinho.php');
 }
 
-$dados = carrinho_detalhes($pdo);
-$portes = ($dados['total'] >= 60 || $dados['total'] == 0) ? 0 : 4.90;
+$cupaoAntes = $_SESSION['cupao'] ?? null;
+$dados = calcular_totais($pdo);
+if ($cupaoAntes && !$dados['cupao']) {
+    flash('erro', 'O cupão ' . $cupaoAntes . ' foi removido: ' . $dados['erro_cupao']);
+}
 
 $titulo = 'Carrinho';
 require 'includes/header.php';
@@ -98,13 +114,36 @@ require 'includes/header.php';
 
             <aside class="resumo">
                 <h3>Resumo</h3>
-                <div class="linha"><span>Subtotal</span><span><?= preco($dados['total']) ?></span></div>
-                <div class="linha"><span>Portes</span><span><?= $portes > 0 ? preco($portes) : 'Grátis' ?></span></div>
-                <?php if ($portes > 0): ?>
-                    <p class="nota-portes">Faltam <?= preco(60 - $dados['total']) ?> para portes grátis.</p>
+                <div class="linha"><span>Subtotal</span><span><?= preco($dados['subtotal']) ?></span></div>
+                <?php if ($dados['cupao']): ?>
+                    <div class="linha desconto">
+                        <span>Cupão <?= e($dados['cupao']['codigo']) ?>
+                            <form method="post" class="inline">
+                                <?= csrf_campo() ?>
+                                <input type="hidden" name="acao" value="remover_cupao">
+                                <button class="link-remover" title="Remover cupão">remover</button>
+                            </form>
+                        </span>
+                        <span>−<?= preco($dados['desconto']) ?></span>
+                    </div>
                 <?php endif; ?>
-                <div class="linha total"><span>Total</span><span><?= preco($dados['total'] + $portes) ?></span></div>
+                <div class="linha"><span>Portes</span><span><?= $dados['portes'] > 0 ? preco($dados['portes']) : 'Grátis' ?></span></div>
+                <?php if ($dados['portes'] > 0): ?>
+                    <p class="nota-portes">Faltam <?= preco(PORTES_GRATIS_A_PARTIR - ($dados['subtotal'] - $dados['desconto'])) ?> para portes grátis.</p>
+                <?php endif; ?>
+                <div class="linha total"><span>Total</span><span><?= preco($dados['total']) ?></span></div>
+
+                <?php if (!$dados['cupao']): ?>
+                    <form method="post" class="form-cupao">
+                        <?= csrf_campo() ?>
+                        <input type="hidden" name="acao" value="cupao">
+                        <input type="text" name="codigo" placeholder="Código do cupão" required maxlength="30">
+                        <button class="btn-cupao">Aplicar</button>
+                    </form>
+                <?php endif; ?>
+
                 <a href="checkout.php" class="btn btn-bloco">Finalizar encomenda</a>
+                <p class="nota-iva">Preços com IVA incluído.</p>
             </aside>
         </div>
     <?php endif; ?>

@@ -2,6 +2,7 @@
 // Cabeçalho comum da loja. Antes de o incluir, cada página define $titulo e $pagina.
 $titulo = $titulo ?? 'Âmbar Perfumaria';
 $pagina = $pagina ?? '';
+$totalFavoritos = count($favoritos_ids ?? []);
 ?>
 <!DOCTYPE html>
 <html lang="pt">
@@ -9,6 +10,10 @@ $pagina = $pagina ?? '';
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= e($titulo) ?> | Âmbar Perfumaria</title>
+    <?php if (!empty($baseHref)): ?>
+        <!-- Só na página 404: faz com que os caminhos relativos partam sempre da raiz do projeto -->
+        <base href="<?= e($baseHref) ?>">
+    <?php endif; ?>
 
     <!-- FAVICON: coloca a tua imagem em assets/img/favicon/favicon.png -->
     <link rel="icon" type="image/png" href="assets/img/favicon/favicon.png">
@@ -31,8 +36,9 @@ $pagina = $pagina ?? '';
         <nav class="menu" id="menu">
             <a href="index.php" class="<?= $pagina === 'inicio' ? 'ativo' : '' ?>">Início</a>
             <a href="loja.php" class="<?= $pagina === 'loja' ? 'ativo' : '' ?>">Perfumes</a>
-            <a href="loja.php?genero=Feminino">Mulher</a>
-            <a href="loja.php?genero=Masculino">Homem</a>
+            <a href="sobre.php" class="<?= $pagina === 'sobre' ? 'ativo' : '' ?>">Sobre nós</a>
+            <a href="blog.php" class="<?= $pagina === 'blog' ? 'ativo' : '' ?>">Blog</a>
+            <a href="contactos.php" class="<?= $pagina === 'contactos' ? 'ativo' : '' ?>">Contactos</a>
         </nav>
 
         <div class="topo-acoes">
@@ -51,6 +57,11 @@ $pagina = $pagina ?? '';
                     <span class="txt">Entrar</span>
                 </a>
             <?php endif; ?>
+
+            <a href="favoritos.php" class="icone-link" title="Favoritos">
+                <svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>
+                <?php if ($totalFavoritos > 0): ?><span class="badge"><?= $totalFavoritos ?></span><?php endif; ?>
+            </a>
 
             <a href="carrinho.php" class="icone-link carrinho-link" title="Carrinho">
                 <svg viewBox="0 0 24 24"><path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>

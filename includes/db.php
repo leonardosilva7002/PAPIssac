@@ -16,8 +16,21 @@ define('PASTA_UPLOADS', __DIR__ . '/../uploads/produtos/');
 // Caminho WEB das imagens, a partir da raiz do projeto
 define('URL_UPLOADS', 'uploads/produtos/');
 
+// Imagens dos artigos do blog (mesma lógica dos produtos)
+define('PASTA_BLOG', __DIR__ . '/../uploads/blog/');
+define('URL_BLOG', 'uploads/blog/');
+
 // Imagem usada quando um produto ainda não tem fotografia
 define('IMAGEM_PADRAO', 'assets/img/sem-imagem.svg');
+
+// Regras da loja
+define('PORTES_GRATIS_A_PARTIR', 60.00);   // portes grátis a partir deste valor
+define('VALOR_PORTES', 4.90);
+define('TAXA_IVA', 23);                     // IVA incluído nos preços (%)
+
+// Modo de demonstração: como o XAMPP não envia emails, o link de
+// recuperação de password é mostrado no ecrã. Num servidor real: false.
+define('MODO_DEMO', true);
 
 try {
     $pdo = new PDO(

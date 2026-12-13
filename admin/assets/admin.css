@@ -76,7 +76,7 @@ h3 { font-size: .95rem; margin-bottom: 10px; color: var(--ameixa-700); }
 .btn:hover { background: var(--ambar); border-color: var(--ambar); color: var(--ameixa-900); }
 .btn-contorno { background: transparent; color: var(--ameixa-900); }
 .btn-bloco { width: 100%; }
-.btn-peq { display: inline-block; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--linha); background: var(--branco); font-size: .82rem; font-weight: 600; cursor: pointer; }
+.btn-peq { white-space: nowrap; display: inline-block; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--linha); background: var(--branco); font-size: .82rem; font-weight: 600; cursor: pointer; }
 .btn-peq:hover { border-color: var(--ambar); color: var(--ambar-escuro); }
 .btn-perigo:hover { background: var(--erro); border-color: var(--erro); color: #fff; }
 
@@ -191,3 +191,77 @@ code { background: var(--rosa); padding: 2px 7px; border-radius: 6px; font-size:
     .col-2 { grid-column: auto; }
     .acoes-topo { flex-direction: column; }
 }
+
+/* ==========================================================
+   EXPANSÃO DO GESTOR
+   ========================================================== */
+.lateral nav a { display: flex; justify-content: space-between; align-items: center; }
+.menu-aviso { min-width: 22px; height: 22px; padding: 0 7px; border-radius: 999px; background: var(--ambar); color: var(--ameixa-900); font-size: .74rem; font-weight: 700; display: grid; place-items: center; }
+.lateral nav a.ativo .menu-aviso { background: var(--ameixa-900); color: var(--ambar-claro); }
+.mt { margin-top: 18px; }
+.sep { border: none; border-top: 1px solid var(--linha); margin: 18px 0; }
+.contador { color: var(--cinza); font-weight: 600; align-self: center; }
+.codigo { font-family: 'Courier New', monospace; letter-spacing: .05em; color: var(--ameixa-900); }
+.maiusculas { text-transform: uppercase; }
+.grelha-form.grelha-2 { grid-template-columns: 1fr 1fr; }
+.acoes-esq { justify-content: flex-start; }
+.filtro-estados small { opacity: .7; font-weight: 500; }
+.sub-total { font-family: var(--serif); font-size: 1.4rem; font-weight: 700; color: var(--ambar-escuro); }
+.sub-h { margin-top: 18px; }
+.lista-simples { list-style: none; }
+.lista-simples li { padding: 10px 0; border-bottom: 1px solid var(--linha); font-size: .92rem; }
+.lista-simples li:last-child { border: none; }
+
+/* Alertas no topo do painel */
+.alertas-painel { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+.alerta-card { padding: 12px 18px; border-radius: 12px; font-weight: 600; font-size: .92rem; border: 1px solid transparent; transition: transform .2s; }
+.alerta-card:hover { transform: translateY(-2px); }
+.alerta-card strong { font-size: 1.1rem; margin-right: 4px; }
+.alerta-card.erro { background: #F6DEDD; color: var(--erro); border-color: #ecc4c2; }
+.alerta-card.aviso { background: #FBEBD3; color: var(--aviso); border-color: #f1d6ab; }
+.alerta-card.info { background: #E6E3F3; color: #4F4696; border-color: #d3cfec; }
+
+/* Gráfico de vendas (barras feitas só com CSS) */
+.grafico { display: flex; align-items: flex-end; gap: 6px; height: 240px; padding-top: 24px; }
+.grafico-col { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px; min-width: 0; }
+.grafico-barra { width: 100%; max-width: 34px; min-height: 3px; border-radius: 6px 6px 2px 2px; background: linear-gradient(180deg, var(--ambar), var(--ambar-escuro)); transition: opacity .2s; }
+.grafico-col:hover .grafico-barra { opacity: .75; }
+.grafico-valor { font-size: .66rem; color: var(--ameixa-500); font-weight: 700; white-space: nowrap; }
+.grafico-dia { font-size: .68rem; color: var(--cinza); white-space: nowrap; }
+
+/* Ranking de mais vendidos */
+.ranking { list-style: none; }
+.ranking li { display: flex; align-items: center; gap: 14px; padding: 11px 0; border-bottom: 1px solid var(--linha); }
+.ranking li:last-child { border: none; }
+.ranking .pos { width: 30px; height: 30px; border-radius: 50%; background: var(--ameixa-900); color: var(--ambar-claro); display: grid; place-items: center; font-weight: 700; font-size: .85rem; flex-shrink: 0; }
+.ranking li > div { flex: 1; min-width: 0; }
+.ranking-fundo { height: 6px; background: var(--fundo); border-radius: 999px; margin-top: 6px; overflow: hidden; }
+.ranking-barra { height: 100%; background: var(--ambar); border-radius: 999px; }
+.ranking-num { text-align: right; font-weight: 700; font-size: .9rem; line-height: 1.3; }
+.ranking-num small { color: var(--cinza); font-weight: 500; }
+
+/* Totais da encomenda */
+.totais { display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--linha); }
+.totais dt { color: var(--cinza); }
+.totais dd { text-align: right; font-weight: 600; }
+.totais .total { color: var(--ameixa-900); font-weight: 700; font-size: 1.1rem; }
+.verde { color: var(--sucesso); }
+
+/* Mensagens */
+.lista-mensagens { display: flex; flex-direction: column; gap: 14px; }
+.mensagem { background: var(--branco); border: 1px solid var(--linha); border-radius: var(--raio); padding: 20px 24px; }
+.mensagem.nova { border-color: var(--ambar); box-shadow: 0 0 0 3px rgba(200,145,90,.12); }
+.mensagem.nova .mensagem-topo strong::before { content: '● '; color: var(--ambar); }
+.mensagem-topo { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 10px; }
+.mensagem-topo a { color: var(--ambar-escuro); }
+.assunto { font-family: var(--serif); font-size: 1.3rem; font-weight: 700; color: var(--ameixa-900); margin-top: 2px; }
+.data-msg { color: var(--cinza); font-size: .84rem; white-space: nowrap; }
+.mensagem p { color: #4a3d49; margin-bottom: 14px; }
+
+/* Blog e utilizadores */
+.thumb-largo { width: 90px; height: 54px; }
+.thumb-vazio { display: grid; place-items: center; font-size: .68rem; color: var(--cinza); border: 1px dashed var(--linha); background: var(--fundo); }
+.preview-largo { aspect-ratio: 16 / 9; }
+.zona-perigo h2 { color: var(--erro); }
+.btn-perigo-cheio { background: var(--erro); border-color: var(--erro); }
+.btn-perigo-cheio:hover { background: #8e3230; border-color: #8e3230; color: #fff; }

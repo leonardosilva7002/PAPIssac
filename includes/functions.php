@@ -15,6 +15,12 @@ function preco($valor): string
     return number_format((float)$valor, 2, ',', ' ') . ' €';
 }
 
+// Formatar data: 2027-01-15 10:30:00 -> 15/01/2027
+function data_pt(?string $data, bool $hora = false): string
+{
+    return $data ? date($hora ? 'd/m/Y H:i' : 'd/m/Y', strtotime($data)) : '';
+}
+
 // Devolve o caminho web da imagem de um produto.
 // $prefixo = '' nas páginas da raiz e '../' nas páginas do gestor (admin/)
 function img_produto(?string $nome, string $prefixo = ''): string
@@ -25,11 +31,26 @@ function img_produto(?string $nome, string $prefixo = ''): string
     return $prefixo . IMAGEM_PADRAO;
 }
 
+// Caminho web da imagem de um artigo do blog (ou null se não tiver)
+function img_artigo(?string $nome, string $prefixo = ''): ?string
+{
+    if ($nome && is_file(PASTA_BLOG . $nome)) {
+        return $prefixo . URL_BLOG . rawurlencode($nome);
+    }
+    return null;
+}
+
 // Redirecionar e terminar o script
 function redirecionar(string $url): void
 {
     header('Location: ' . $url);
     exit;
+}
+
+// Só aceita endereços internos do tipo "pagina.php?x=1" (evita redirecionar para outros sites)
+function url_segura(?string $url, string $padrao): string
+{
+    return ($url && preg_match('/^[a-z0-9_\-]+\.php(\?[a-z0-9_\-=&%.+]*)?$/i', $url)) ? $url : $padrao;
 }
 
 // Mensagens "flash" (aparecem uma vez depois de um redirecionamento)
@@ -66,13 +87,33 @@ function csrf_valido(): bool
     return isset($_POST['csrf']) && hash_equals($_SESSION['csrf'] ?? '', $_POST['csrf']);
 }
 
+/* ---------- Área de cliente ---------- */
+
+// Páginas que precisam de login: se não houver sessão, vai para o login e depois volta
+function exigir_login(): array
+{
+    if (empty($_SESSION['cliente'])) {
+        flash('info', 'Inicia sessão para continuar.');
+        redirecionar('login.php?voltar=' . urlencode(basename($_SERVER['REQUEST_URI'])));
+    }
+    return $_SESSION['cliente'];
+}
+
+// Classe CSS de cada estado de encomenda (para as cores)
+function classe_estado(string $estado): string
+{
+    return 'estado-' . strtolower(str_replace(' ', '-', $estado));
+}
+
+const ESTADOS_ENCOMENDA = ['Pendente', 'Em preparação', 'Enviada', 'Entregue', 'Cancelada'];
+
 /* ---------- Carrinho (guardado na sessão: [id_produto => quantidade]) ---------- */
 function carrinho_total_itens(): int
 {
     return array_sum($_SESSION['carrinho'] ?? []);
 }
 
-// Devolve os produtos do carrinho com subtotal + total geral
+// Devolve os produtos do carrinho com subtotal de cada linha + subtotal geral
 function carrinho_detalhes(PDO $pdo): array
 {
     $carrinho = $_SESSION['carrinho'] ?? [];
@@ -99,11 +140,74 @@ function carrinho_detalhes(PDO $pdo): array
     return ['itens' => $itens, 'total' => $total];
 }
 
+/* ---------- Cupões ---------- */
+
+// Verifica se um cupão pode ser usado. Devolve [cupão, null] ou [null, "mensagem de erro"]
+function validar_cupao(PDO $pdo, string $codigo, float $subtotal): array
+{
+    $stmt = $pdo->prepare("SELECT * FROM cupoes WHERE codigo = ?");
+    $stmt->execute([strtoupper(trim($codigo))]);
+    $c = $stmt->fetch();
+
+    if (!$c || !$c['ativo']) return [null, 'Este cupão não existe ou já não está ativo.'];
+    if ($c['validade'] && $c['validade'] < date('Y-m-d')) return [null, 'Este cupão já expirou.'];
+    if ($c['limite_usos'] !== null && $c['usos'] >= $c['limite_usos']) return [null, 'Este cupão já atingiu o limite de utilizações.'];
+    if ($subtotal < $c['minimo']) return [null, 'Este cupão só é válido em compras a partir de ' . preco($c['minimo']) . '.'];
+    return [$c, null];
+}
+
+function calcular_desconto(array $cupao, float $subtotal): float
+{
+    $d = $cupao['tipo'] === 'percentagem' ? $subtotal * $cupao['valor'] / 100 : (float)$cupao['valor'];
+    return round(min($d, $subtotal), 2);
+}
+
+// Totais do carrinho: subtotal, desconto do cupão, portes e total final
+function calcular_totais(PDO $pdo): array
+{
+    $dados = carrinho_detalhes($pdo);
+    $subtotal = (float)$dados['total'];
+    $cupao = null;
+    $erroCupao = null;
+    $desconto = 0.0;
+
+    if (!empty($_SESSION['cupao']) && $subtotal > 0) {
+        [$cupao, $erroCupao] = validar_cupao($pdo, $_SESSION['cupao'], $subtotal);
+        if ($cupao) {
+            $desconto = calcular_desconto($cupao, $subtotal);
+        } else {
+            unset($_SESSION['cupao']);   // deixou de ser válido (ex.: o subtotal baixou)
+        }
+    }
+
+    $aposDesconto = $subtotal - $desconto;
+    $portes = ($subtotal == 0 || $aposDesconto >= PORTES_GRATIS_A_PARTIR) ? 0.0 : VALOR_PORTES;
+
+    return [
+        'itens'      => $dados['itens'],
+        'subtotal'   => $subtotal,
+        'desconto'   => $desconto,
+        'cupao'      => $cupao,
+        'erro_cupao' => $erroCupao,
+        'portes'     => $portes,
+        'total'      => round($aposDesconto + $portes, 2),
+    ];
+}
+
+/* ---------- Favoritos ---------- */
+function ids_favoritos(PDO $pdo, ?array $cliente): array
+{
+    if (!$cliente) return [];
+    $stmt = $pdo->prepare("SELECT produto_id FROM favoritos WHERE utilizador_id = ?");
+    $stmt->execute([$cliente['id']]);
+    return array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+}
+
 /* ---------- Upload de imagens ----------
-   Valida e guarda UMA imagem na pasta uploads/produtos/.
+   Valida e guarda UMA imagem numa pasta (por omissão uploads/produtos/).
    Devolve o NOME do ficheiro guardado (é isso que vai para a base de dados)
    ou lança uma exceção com a mensagem de erro. */
-function guardar_imagem(array $ficheiro): string
+function guardar_imagem(array $ficheiro, string $pasta = PASTA_UPLOADS, string $prefixo = 'perfume'): string
 {
     if ($ficheiro['error'] !== UPLOAD_ERR_OK) {
         throw new RuntimeException('Erro ao enviar a imagem "' . $ficheiro['name'] . '".');
@@ -124,24 +228,24 @@ function guardar_imagem(array $ficheiro): string
         throw new RuntimeException('Formato inválido em "' . $ficheiro['name'] . '". Usa JPG, PNG, WEBP ou GIF.');
     }
 
-    if (!is_dir(PASTA_UPLOADS)) {
-        mkdir(PASTA_UPLOADS, 0775, true);
+    if (!is_dir($pasta)) {
+        mkdir($pasta, 0775, true);
     }
 
     // Nome único para não haver ficheiros com o mesmo nome
-    $nome = 'perfume_' . date('Ymd_His') . '_' . bin2hex(random_bytes(4)) . '.' . $tipos[$info['mime']];
+    $nome = $prefixo . '_' . date('Ymd_His') . '_' . bin2hex(random_bytes(4)) . '.' . $tipos[$info['mime']];
 
-    if (!move_uploaded_file($ficheiro['tmp_name'], PASTA_UPLOADS . $nome)) {
-        throw new RuntimeException('Não foi possível guardar a imagem na pasta uploads/produtos/.');
+    if (!move_uploaded_file($ficheiro['tmp_name'], $pasta . $nome)) {
+        throw new RuntimeException('Não foi possível guardar a imagem na pasta de uploads.');
     }
     return $nome;
 }
 
-// Apaga um ficheiro de imagem da pasta uploads/produtos/
-function apagar_imagem(?string $nome): void
+// Apaga um ficheiro de imagem da pasta indicada (por omissão uploads/produtos/)
+function apagar_imagem(?string $nome, string $pasta = PASTA_UPLOADS): void
 {
     if ($nome) {
-        $caminho = PASTA_UPLOADS . basename($nome);
+        $caminho = $pasta . basename($nome);
         if (is_file($caminho)) {
             unlink($caminho);
         }

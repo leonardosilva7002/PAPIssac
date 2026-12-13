@@ -21,6 +21,9 @@ $novidades = $pdo->query(
 
 $categorias = $pdo->query("SELECT * FROM categorias ORDER BY nome")->fetchAll();
 
+// Últimos artigos do blog
+$artigos = $pdo->query("SELECT * FROM artigos WHERE publicado = 1 ORDER BY criado_em DESC LIMIT 3")->fetchAll();
+
 require 'includes/header.php';
 ?>
 
@@ -68,6 +71,21 @@ require 'includes/header.php';
     </div>
 </section>
 
+<section class="contentor banners">
+    <a href="registo.php" class="banner banner-escuro">
+        <span class="sobretitulo">Primeira compra</span>
+        <h3>-10% com o cupão <em>BEMVINDO10</em></h3>
+        <p>Cria a tua conta e usa o cupão no carrinho.</p>
+        <span class="link-seta">Criar conta →</span>
+    </a>
+    <a href="loja.php?genero=Masculino" class="banner banner-rosa">
+        <span class="sobretitulo">Coleção Homem</span>
+        <h3>Amadeirados com carácter</h3>
+        <p>Cedro, vetiver e notas marinhas para todos os dias.</p>
+        <span class="link-seta">Descobrir →</span>
+    </a>
+</section>
+
 <section class="faixa">
     <div class="contentor faixa-grid">
         <div><strong>Envio grátis</strong><span>acima de 60 €</span></div>
@@ -85,5 +103,17 @@ require 'includes/header.php';
         <?php foreach ($novidades as $p) { include 'includes/cartao_produto.php'; } ?>
     </div>
 </section>
+
+<?php if ($artigos): ?>
+<section class="contentor secao">
+    <div class="secao-titulo">
+        <h2>Do nosso blog</h2>
+        <a href="blog.php" class="link-seta">Ver todos →</a>
+    </div>
+    <div class="grelha-artigos">
+        <?php foreach ($artigos as $a) { include 'includes/cartao_artigo.php'; } ?>
+    </div>
+</section>
+<?php endif; ?>
 
 <?php require 'includes/footer.php'; ?>

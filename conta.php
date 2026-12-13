@@ -1,61 +1,52 @@
 <?php
 require_once 'includes/init.php';
+$cliente = exigir_login();
 
-if (!$cliente) {
-    redirecionar('login.php');
-}
-
-// Encomendas do cliente
-$stmt = $pdo->prepare("SELECT * FROM encomendas WHERE utilizador_id = ? ORDER BY criado_em DESC");
+// Encomendas do cliente (com o número de artigos de cada uma)
+$stmt = $pdo->prepare(
+    "SELECT e.*, (SELECT SUM(quantidade) FROM encomenda_itens WHERE encomenda_id = e.id) AS n_artigos
+     FROM encomendas e WHERE e.utilizador_id = ? ORDER BY e.criado_em DESC"
+);
 $stmt->execute([$cliente['id']]);
 $encomendas = $stmt->fetchAll();
 
-$stmtItens = $pdo->prepare("SELECT * FROM encomenda_itens WHERE encomenda_id = ?");
-
-$titulo = 'A minha conta';
+$titulo = 'As minhas encomendas';
+$seccaoConta = 'encomendas';
 require 'includes/header.php';
 ?>
 
-<section class="cabecalho-pagina">
-    <div class="contentor conta-topo">
-        <div>
-            <h1>Olá, <?= e(explode(' ', $cliente['nome'])[0]) ?></h1>
-            <p><?= e($cliente['email']) ?></p>
-        </div>
-        <a href="logout.php" class="btn btn-contorno">Terminar sessão</a>
+<section class="contentor secao conta-layout">
+    <?php require 'includes/conta_menu.php'; ?>
+
+    <div class="conta-conteudo">
+        <?php mostrar_flash(); ?>
+        <h1 class="titulo-conta">As minhas encomendas</h1>
+
+        <?php if (!$encomendas): ?>
+            <div class="vazio">
+                <h3>Ainda não fizeste nenhuma encomenda</h3>
+                <a href="loja.php" class="btn">Começar a comprar</a>
+            </div>
+        <?php else: ?>
+            <div class="tabela-cliente">
+                <table>
+                    <thead><tr><th>Encomenda</th><th>Data</th><th>Artigos</th><th>Total</th><th>Estado</th><th></th></tr></thead>
+                    <tbody>
+                    <?php foreach ($encomendas as $enc): ?>
+                        <tr>
+                            <td><strong>#<?= (int)$enc['id'] ?></strong></td>
+                            <td><?= data_pt($enc['criado_em']) ?></td>
+                            <td><?= (int)$enc['n_artigos'] ?></td>
+                            <td><?= preco($enc['total']) ?></td>
+                            <td><span class="estado <?= classe_estado($enc['estado']) ?>"><?= e($enc['estado']) ?></span></td>
+                            <td><a href="encomenda.php?id=<?= (int)$enc['id'] ?>" class="btn-peq">Ver detalhe</a></td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
     </div>
-</section>
-
-<section class="contentor secao">
-    <?php mostrar_flash(); ?>
-    <h2 class="titulo-secundario">As minhas encomendas</h2>
-
-    <?php if (!$encomendas): ?>
-        <div class="vazio">
-            <h3>Ainda não fizeste nenhuma encomenda</h3>
-            <a href="loja.php" class="btn">Começar a comprar</a>
-        </div>
-    <?php else: ?>
-        <div class="lista-encomendas">
-            <?php foreach ($encomendas as $enc): ?>
-                <?php $stmtItens->execute([$enc['id']]); ?>
-                <details class="encomenda">
-                    <summary>
-                        <strong>Encomenda nº <?= (int)$enc['id'] ?></strong>
-                        <span><?= date('d/m/Y H:i', strtotime($enc['criado_em'])) ?></span>
-                        <span class="estado estado-<?= e(strtolower(str_replace(' ', '-', $enc['estado']))) ?>"><?= e($enc['estado']) ?></span>
-                        <strong><?= preco($enc['total']) ?></strong>
-                    </summary>
-                    <div class="encomenda-corpo">
-                        <?php foreach ($stmtItens->fetchAll() as $it): ?>
-                            <div class="linha"><span><?= (int)$it['quantidade'] ?>× <?= e($it['nome_produto']) ?></span><span><?= preco($it['preco'] * $it['quantidade']) ?></span></div>
-                        <?php endforeach; ?>
-                        <p class="morada-enc">Entrega: <?= e($enc['morada']) ?>, <?= e($enc['codigo_postal']) ?> <?= e($enc['cidade']) ?> · <?= e($enc['metodo_pagamento']) ?></p>
-                    </div>
-                </details>
-            <?php endforeach; ?>
-        </div>
-    <?php endif; ?>
 </section>
 
 <?php require 'includes/footer.php'; ?>
